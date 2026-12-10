@@ -25,4 +25,9 @@ r = await client.callTool({ name: "scholar_find_pdf", arguments: { ids: ["PMID:3
 ms = Date.now() - t0; b = JSON.parse(r.content[0].text);
 const x = b.결과?.[0] || {};
 ok(!r.isError && ms < 4500 && x.논문?.제목 && /unpaywall: .*시간 한도/.test((x.조회메모 || []).join(" ")), `find_pdf ${ms}ms, 후보 ${x.후보수}, 메모: ${(x.조회메모 || []).join(" / ").slice(0, 160)}`);
+// scholar_search: PubMed가 응답하지 않아도 예산 안에 나머지 소스 결과를 돌려준다
+t0 = Date.now();
+r = await client.callTool({ name: "scholar_search", arguments: { query: "lecanemab", max_per_source: 2 } });
+ms = Date.now() - t0; b = JSON.parse(r.content[0].text);
+ok(!r.isError && ms < 4500 && /시간 한도/.test(JSON.stringify(b.소스별?.pubmed || {})) && b.소스별?.europepmc && !b.소스별.europepmc.오류, `search ${ms}ms, 소스별: ${JSON.stringify(b.소스별).slice(0, 200)}`);
 console.log(fails ? "FAILED " + fails : "ALL PASS"); process.exit(fails ? 1 : 0);
